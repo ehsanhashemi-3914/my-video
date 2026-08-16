@@ -7,7 +7,7 @@
 window.VIDEO = {
   // لینک مستقیم فایل ویدیو (از GitHub Release)
   // نمونه: https://github.com/username/my-video/releases/download/v1/output.mp4
-  url: "",
+  url: "https://github.com/ehsanhashemi-3914/my-video/releases/download/v1/video720.mp4",
 
   // عنوانی که بالای پلیر و توی پیش‌نمایش لینک نشون داده میشه
   title: "ویدیو",
