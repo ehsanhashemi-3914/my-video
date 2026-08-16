@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d0f13">
+<title>ویدیو</title>
+
+<!-- پیش‌نمایش لینک در واتساپ / تلگرام / ایتا — با جاوااسکریپت پایین پر میشه -->
+<meta property="og:type" content="video.other">
+<meta property="og:title" id="og-title" content="ویدیو">
+<meta property="og:description" id="og-desc" content="">
+<meta property="og:video" id="og-video" content="">
+<meta name="twitter:card" content="player">
+
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+
+  :root {
+    --bg:        #0d0f13;
+    --panel:     #161a21;
+    --border:    #262c37;
+    --text:      #e8eaed;
+    --muted:     #9aa3b0;
+    --accent:    #4a9eff;
+    --accent-fg: #04101f;
+  }
+
+  html, body { height: 100%; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Vazirmatn", "Segoe UI", Tahoma, system-ui, -apple-system, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+    min-height: 100svh;
+    line-height: 1.7;
+  }
+
+  .wrap {
+    width: 100%;
+    max-width: 960px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(1.05rem, 3.5vw, 1.4rem);
+    font-weight: 600;
+    text-align: center;
+    word-break: break-word;
+  }
+
+  p.desc {
+    margin: -8px 0 0;
+    text-align: center;
+    color: var(--muted);
+    font-size: .9rem;
+  }
+
+  .player {
+    background: #000;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, .55);
+    /* پلیر هیچوقت بلندتر از صفحه نمیشه — روی موبایل افقی هم درست میمونه */
+    max-height: 78svh;
+    display: flex;
+  }
+
+  video {
+    width: 100%;
+    max-height: 78svh;
+    display: block;
+    background: #000;
+  }
+
+  .actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--text);
+    font: inherit;
+    font-size: .875rem;
+    padding: 9px 18px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    transition: border-color .15s, background .15s;
+  }
+  .btn:hover  { border-color: #3a4351; background: #1c212a; }
+  .btn:active { transform: translateY(1px); }
+
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-fg);
+    font-weight: 600;
+  }
+  .btn-primary:hover { background: #63acff; border-color: #63acff; }
+
+  /* حالتی که هنوز لینک ویدیو داخل config.js گذاشته نشده */
+  .notice {
+    display: none;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 28px 24px;
+    text-align: center;
+  }
+  .notice h2 { margin: 0 0 10px; font-size: 1.05rem; font-weight: 600; }
+  .notice p  { margin: 0; color: var(--muted); font-size: .9rem; }
+  .notice code {
+    background: #0b0d11;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 2px 7px;
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: .85em;
+    direction: ltr;
+    display: inline-block;
+  }
+
+  /* روی صفحه‌های خیلی کوچک، گوشه‌های گرد فایده‌ای ندارن */
+  @media (max-width: 520px) {
+    body { padding: 16px 10px; }
+    .player { border-radius: 10px; }
+  }
+</style>
+</head>
+<body>
+
+<main class="wrap">
+  <h1 id="title">ویدیو</h1>
+  <p class="desc" id="desc" hidden></p>
+
+  <div class="player" id="player">
+    <video id="video" controls preload="metadata" playsinline controlsList="nodownload"></video>
+  </div>
+
+  <div class="actions" id="actions">
+    <a class="btn btn-primary" id="download" download>دانلود ویدیو</a>
+    <button class="btn" id="copy" type="button">کپی لینک صفحه</button>
+  </div>
+
+  <section class="notice" id="notice">
+    <h2>لینک ویدیو هنوز تنظیم نشده</h2>
+    <p>
+      فایل <code>config.js</code> رو باز کن و مقدار <code>url</code> رو
+      برابر لینک مستقیم ویدیو (از GitHub Release) بذار، بعد دوباره پوش کن.
+    </p>
+  </section>
+</main>
+
+<script src="config.js"></script>
+<script>
+(function () {
+  var cfg = window.VIDEO || {};
+  var url = (cfg.url || "").trim();
+
+  // بدون لینک، پلیر بی‌معنیه — پیام راهنما نشون بده
+  if (!url) {
+    document.getElementById("player").style.display  = "none";
+    document.getElementById("actions").style.display = "none";
+    document.getElementById("notice").style.display  = "block";
+    return;
+  }
+
+  var title = (cfg.title || "ویدیو").trim();
+  var desc  = (cfg.description || "").trim();
+
+  document.title = title;
+  document.getElementById("title").textContent = title;
+  document.getElementById("og-title").content  = title;
+  document.getElementById("og-video").content  = url;
+
+  if (desc) {
+    var d = document.getElementById("desc");
+    d.textContent = desc;
+    d.hidden = false;
+    document.getElementById("og-desc").content = desc;
+  }
+
+  var video = document.getElementById("video");
+  if (cfg.poster) video.poster = cfg.poster;
+  video.src = url;
+
+  var dl = document.getElementById("download");
+  dl.href = url;
+
+  // اگر ویدیو اصلا لود نشد (لینک اشتباه یا فایل پاک شده) کاربر باید بفهمه
+  video.addEventListener("error", function () {
+    document.getElementById("title").textContent =
+      "ویدیو لود نشد — لینک داخل config.js رو چک کن";
+  });
+
+  var copyBtn = document.getElementById("copy");
+  copyBtn.addEventListener("click", function () {
+    navigator.clipboard.writeText(location.href).then(function () {
+      copyBtn.textContent = "کپی شد ✓";
+      setTimeout(function () { copyBtn.textContent = "کپی لینک صفحه"; }, 1800);
+    });
+  });
+})();
+</script>
+
+</body>
+</html>
