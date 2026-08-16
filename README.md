@@ -69,7 +69,7 @@ git add config.js; git commit -m "set video url"; git push
 ## لینک نهایی
 
 ```
-https://<username>.github.io/my-video/
+https://ehsanhashemi-3914.github.io/my-video/
 ```
 
 همین رو به طرف بده.
@@ -78,13 +78,53 @@ https://<username>.github.io/my-video/
 
 ## ویدیوی بعدی؟
 
-فقط دو تا کار:
-
 ```bash
-.\compress.ps1 -Source "C:\path\to\new-video.mp4"; gh release create v2 output.mp4 --title "Video 2"
+.\compress.ps1 -Source "C:\path\to\new-video.mp4" -Destination "video2.mp4" -MaxHeight 720 -TargetGB 0.75
 ```
 
-بعد `url` داخل `config.js` رو به `v2` تغییر بده و پوش کن.
+بعد آپلود کن و `url` داخل `config.js` رو به فایل جدید تغییر بده:
+
+```bash
+gh release upload v1 video2.mp4 --clobber
+```
+
+---
+
+## درس‌هایی که با هزینه گرفتیم
+
+سه بار شکست خوردیم تا این کار شد. اگر دوباره سراغش رفتی، این‌ها رو رعایت کن:
+
+**۱. تا ffmpeg کامل خارج نشده، به فایل دست نزن.**
+مرحله‌ی `+faststart` بعد از تموم شدن انکود، کل فایل رو از نو می‌نویسه تا هدر رو ببره اول. اگر برنامه‌ی دیگه‌ای وسط این بازنویسی فایل رو باز کنه، خروجی خراب می‌شه — و ffmpeg همچنان کد خروجی ۰ می‌ده. بار اول آپلود رو زودتر شروع کردیم و ۹۰ دقیقه فایل خراب فرستادیم.
+
+**۲. سلامت فایل رو با دیکد کامل چک کن، نه با ffprobe.**
+`ffprobe` فقط هدر رو می‌خونه. فایلی که داده‌ی ویدیوش خرابه ولی هدرش سالمه، از نظر ffprobe بی‌عیبه. تست درست این است:
+
+```bash
+ffmpeg -v error -i video720.mp4 -f null -
+```
+
+خروجی خالی = سالم. (هشدار `non monotonically increasing dts` بی‌ضرره.)
+
+**۳. فایل رو کوچیک نگه دار.**
+آپلود Release یک درخواست یکپارچه‌ست و قابل ازسرگیری نیست؛ هر بار قطع بشه از صفر شروع می‌شه. با آپلود ۳ مگابیتی، فایل ۱.۶ گیگی یعنی ۹۰ دقیقه اتصال باز — که دو بار با خطای `HTTP 503` از سمت گیت‌هاب قطع شد. همون فایل در ۷۲۰p شد ۷۷۷ مگابایت و در ۳۵ دقیقه بالا رفت.
+
+**۴. پیشرفت آپلود رو می‌شه دید.**
+`gh` نوار پیشرفت رو فقط در ترمینال تعاملی نشون می‌ده، ولی شمارنده‌ی I/O پروسه کار رو راه می‌ندازه (`$t` را برابر حجم فایل بگذار):
+
+```bash
+$p = Get-CimInstance Win32_Process -Filter "Name='gh.exe'"; if ($p) { $t=814228427; $d=$p.ReadTransferCount; Start-Sleep 5; $d2=(Get-CimInstance Win32_Process -Filter "Name='gh.exe'").ReadTransferCount; $r=($d2-$d)/5; "{0:N1}% done  |  {1:N0} / {2:N0} MB  |  {3:N2} Mbps  |  ~{4:N0} min left" -f ($d2/$t*100), ($d2/1MB), ($t/1MB), ($r*8/1MB), (($t-$d2)/$r/60) } else { "upload finished" }
+```
+
+اگر عدد از ۱۰۰٪ رد شد و بالا رفت، یعنی آپلود شکست خورده و `gh` دارد از صفر دوباره می‌فرستد.
+
+**۵. اگر باز هم شکست خورد:** ویدیو را با HLS به قطعه‌های ۱۰ مگابایتی بشکن و دسته‌دسته پوش کن. آن‌وقت هر قطعی فقط یک دسته را خراب می‌کند، نه کل کار:
+
+```bash
+ffmpeg -i video720.mp4 -c copy -f hls -hls_time 10 -hls_playlist_type vod -hls_segment_filename "hls/seg_%04d.ts" hls/index.m3u8
+```
+
+(پخش HLS در کروم و فایرفاکس به کتابخانه‌ی `hls.js` نیاز دارد؛ سافاری خودش پشتیبانی می‌کند.)
 
 ---
 
